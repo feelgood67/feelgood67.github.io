@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>캠퍼스 혼잡도 지도 · 팀플 (카나나 요약 시안)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf0f3;color:#202428;font:15px/1.48 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:grid;place-items:center;height:100dvh}
+main{display:flex;height:min(960px,96dvh);max-width:100%;border-radius:18px;overflow:hidden;box-shadow:0 8px 40px #17273b24}
+section{width:min(100vw,560px);background:#b2c7da;display:flex;flex-direction:column;min-width:0}
+header,form{display:flex;align-items:center;gap:10px;padding:15px 18px}
+header{border-bottom:1px solid #0001}
+header strong{font-size:18px;flex:1}
+small,time{font-size:11px;color:#405466}
+button,input,select{font:inherit;border:0;color:inherit}
+button{cursor:pointer;background:#ffffff90;border-radius:18px;padding:7px 12px;font-size:13px}
+header button:hover,form button:hover{background:#ffeb39}
+#toggle[aria-expanded=true]{background:#fee500;font-weight:700}
+.hint{display:flex;align-items:center;gap:8px;background:#ffffffd0;padding:7px 16px;font-size:12px;color:#3d4f60}
+.hint b{color:#202428}
+.hint button{margin-left:auto;background:none;padding:2px 6px;font-size:12px;color:#5d6873}
+#chat{overflow:auto;flex:1;padding:18px 15px;scrollbar-width:thin;scrollbar-color:#50667950 transparent}
+article{display:flex;gap:10px;margin-bottom:17px;transition:opacity .2s}
+article>div:last-child{min-width:0}
+.avatar{background:#ffe3b6;width:39px;height:39px;display:grid;place-items:center;border-radius:40%;font-size:24px;flex:none}
+.green{background:#ceeddc}
+.name{font-size:13px;margin-bottom:5px}
+.line{display:flex;align-items:end;gap:6px}
+.bubble{background:white;border-radius:12px;word-break:break-word;padding:9px 12px;position:relative;max-width:310px;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 1px #0001;transition:box-shadow .3s}
+.bubble:before{content:"";position:absolute;top:9px;left:-6px;border-top:10px solid white;border-left:10px solid transparent}
+time{white-space:nowrap}
+.mine,.mine .line{flex-direction:row-reverse}
+.mine .bubble{background:#fee500}
+.mine .bubble:before{left:auto;right:-6px;border-left:0;border-right:10px solid transparent;border-top-color:#fee500}
+article.out{opacity:.38}
+article.hit{opacity:1}
+.hit .bubble{outline:3px solid #f5c400;outline-offset:1px;animation:flash 1.4s ease-out}
+@keyframes flash{0%,35%{box-shadow:0 0 0 9px #fee500a0}100%{box-shadow:0 0 0 0 #fee50000}}
+article.ctx .bubble{filter:brightness(.93)}
+.day{width:fit-content;margin:4px auto 20px;background:#50698288;color:white;border-radius:20px;padding:5px 16px;font-size:12px}
+.rmark{width:fit-content;margin:0 auto 14px;background:#fee500;color:#3c1e1e;border-radius:20px;padding:3px 12px;font-size:11px;font-weight:700;box-shadow:0 1px 2px #0002}
+form{background:white;padding:11px}
+input{flex:1;min-width:0;padding:10px;background:#f3f4f6;border-radius:22px}
+form button{background:#fee500}
+header select{font-size:12px;background:transparent;color:#223645}
+
+/* ── 카나나 패널 ── */
+aside{background:#fff;width:384px;flex:none;display:flex;flex-direction:column;position:relative;word-break:keep-all;font-size:14px;line-height:1.7;border-left:1px solid #e3e7eb}
+aside[hidden]{display:none}
+aside button{background:#f2f5f8;color:#45566a}
+aside button:hover{background:#e7ebef}
+.k-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #eef1f4}
+.k-head>div{flex:1}
+.k-head b{display:block;font-size:15px;line-height:1.25}
+.k-head small{color:#7a8692}
+.k-logo{width:30px;height:30px;border-radius:10px;background:#fee500;display:grid;place-items:center;font-size:15px;color:#3c1e1e;flex:none}
+#close{background:none;font-size:15px;padding:4px 8px}
+.k-body{flex:1;overflow:auto;padding:12px 16px 18px;scrollbar-width:thin}
+.range{display:grid;grid-template-columns:auto 1fr;gap:5px 8px;align-items:center;background:#f6f7f9;border-radius:12px;padding:9px 11px;font-size:12px;color:#5d6873}
+.range .rh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-weight:700;color:#202428}
+.range select{width:100%;min-width:0;font-size:12px;padding:4px 6px;background:#fff;border:1px solid #e1e5ea;border-radius:7px;color:#202428}
+#all{font-size:11px;padding:2px 10px;background:#fff;border:1px solid #e1e5ea}
+.tabs{display:flex;gap:3px;background:#f2f4f6;border-radius:11px;padding:3px;margin:10px 0 8px}
+.tabs button{flex:1;background:transparent;border-radius:9px;padding:7px;font-size:13px;color:#5d6873}
+.tabs button[aria-selected=true]{background:#fee500;color:#191919;font-weight:700;box-shadow:0 1px 2px #0001}
+.opts{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:#7a8692;line-height:1.4}
+.opts label{display:flex;gap:5px;align-items:center;cursor:pointer;color:#45566a;white-space:nowrap;font-size:12px}
+.opts input{accent-color:#3c1e1e}
+.legend{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:11.5px;color:#45566a;margin:9px 0 0;padding:7px 10px;border:1px dashed #dfe4e9;border-radius:10px}
+.legend p{margin:0;width:100%;color:#7a8692;font-size:11px}
+.lg{text-decoration:underline 2.5px var(--c);text-underline-offset:4px;text-decoration-skip-ink:none}
+.lg.multi{text-decoration-style:dashed}
+.card{border:1px solid #eceff3;border-radius:14px;padding:12px 14px;margin-top:12px}
+.card-h{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.card-h h3{font-size:14.5px;margin:0}
+.goto{margin-left:auto;font-size:11.5px;padding:3px 10px;white-space:nowrap}
+.sum{margin:0;font-size:14px;line-height:2;color:#2a2f35}
+.seg{text-decoration:underline 2.5px var(--c);text-underline-offset:5px;text-decoration-skip-ink:none;cursor:pointer;border-radius:4px;padding:1px;margin:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.seg.multi{text-decoration-style:dashed}
+.seg:hover,.seg.on{background:color-mix(in srgb,var(--c) 20%,transparent)}
+.seg:focus-visible{outline:2px solid #3c1e1e;outline-offset:1px}
+.badge{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;white-space:nowrap;line-height:1.6}
+.badge.ok{background:#e2f5e9;color:#1d7444}
+.badge.wip{background:#fff3b8;color:#7a5c00}
+.badge.hold{background:#eceff2;color:#56616b}
+.badge.drop{background:#fde7e7;color:#b3261e}
+.ideas{list-style:none;margin:10px 0 0;padding:6px 0 0;border-top:1px solid #f0f2f4}
+.ideas p{margin:0 0 2px;font-size:11px;color:#7a8692}
+aside .idea{display:grid;grid-template-columns:auto 1fr;gap:0 8px;width:100%;text-align:left;background:none;border-radius:9px;padding:4px 6px;align-items:center;line-height:1.5}
+aside .idea:hover{background:#f6f7f9}
+.idea .t{font-size:13px;color:#202428}
+.idea .t.x{text-decoration:line-through;color:#98a2ad}
+.idea .by{grid-column:2;font-size:11px;color:#7a8692;display:flex;align-items:center;gap:4px}
+.mini{width:16px;height:16px;border-radius:40%;display:inline-grid;place-items:center;font-size:10px;background:#ffe3b6}
+.mini.green{background:#ceeddc}
+.todos{margin-top:10px;border-top:1px solid #f0f2f4;padding-top:4px;font-size:12.5px;line-height:1.5}
+.todo{display:grid;grid-template-columns:64px 1fr auto;gap:8px;padding:6px 2px;border-bottom:1px dashed #eef0f3;align-items:baseline}
+.todo b{font-weight:600;white-space:nowrap}
+.todo small{color:#7a8692;font-size:11.5px;white-space:nowrap}
+aside .cal{width:100%;margin-top:9px;background:#fee500;color:#191919;font-weight:700;border-radius:10px;padding:8px}
+aside .cal:hover{background:#ffd900}
+aside .cal:disabled{background:#f2f4f6;color:#5d6873;cursor:default}
+.chit{margin-top:12px;background:#f6f7f9;border-radius:12px;padding:9px 12px}
+.chit summary{cursor:pointer;color:#5d6873;font-size:12.5px}
+.chit .sum{font-size:13px;margin:6px 0}
+.chit .goto{display:block;margin:0 0 0 auto;background:#fff}
+.empty{text-align:center;color:#7a8692;font-size:13px;margin:40px 0}
+.k-foot{display:flex;gap:6px;padding:10px 14px;border-top:1px solid #eef1f4}
+.k-foot button{flex:1;border-radius:10px;padding:9px;font-size:13px}
+aside #share{background:#fee500;color:#191919;font-weight:700}
+aside #share:hover{background:#ffd900}
+#pop{position:absolute;left:12px;right:12px;z-index:5;background:#fff;border:1px solid #e1e5ea;border-radius:12px;box-shadow:0 8px 24px #1a28361f;padding:8px 10px;font-size:13px;line-height:1.5}
+.pop-h{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:#7a8692;font-weight:700;padding:0 2px 4px}
+aside .pop-x{background:none;padding:0 4px;font-size:12px}
+.pop-row{display:grid;grid-template-columns:auto 1fr auto;gap:9px;align-items:start;padding:7px 2px;border-top:1px solid #f0f2f4}
+.avatar.sm{width:30px;height:30px;font-size:17px}
+.pop-n{display:flex;gap:6px;align-items:baseline}
+.pop-n small{color:#7a8692}
+.pop-q{color:#3a4148;font-size:12.5px;white-space:pre-line}
+aside .pop-go{font-size:11.5px;padding:3px 10px;background:#fee500;color:#191919;align-self:center;white-space:nowrap}
+.more{display:block;padding:2px;color:#7a8692}
+
+/* ── 우클릭 메뉴 · 툴팁 · 토스트 ── */
+#menu{position:fixed;z-index:25;background:#fff;border:1px solid #d5dae0;border-radius:6px;box-shadow:0 6px 18px #0002;padding:5px 0;min-width:230px;font-size:13px}
+#menu button{display:flex;align-items:center;gap:8px;width:100%;border-radius:0;background:none;padding:6px 14px;text-align:left;font-size:13px;line-height:1.35}
+#menu button:hover,#menu button:focus-visible{background:#f2f3f5;outline:0}
+#menu hr{border:0;border-top:1px solid #eceff2;margin:4px 0}
+#menu .kanana{font-weight:700}
+#menu .kanana:hover,#menu .kanana:focus-visible{background:#fff6c4}
+#menu .kanana small{display:block;font-weight:400;color:#7a8692}
+#menu em{margin-left:auto;font-style:normal;font-size:9.5px;background:#ff5a4f;color:#fff;border-radius:6px;padding:0 5px;font-weight:700}
+.k-ico{width:20px;height:20px;border-radius:7px;background:#fee500;display:inline-grid;place-items:center;font-size:11px;color:#3c1e1e;flex:none}
+.m-ico{width:20px;text-align:center;color:#7a8692;flex:none}
+#tip{position:fixed;z-index:30;pointer-events:none;background:#2b3138;color:#fff;font-size:12px;padding:4px 9px;border-radius:7px;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px))}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2b3138;color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;z-index:40}
+[hidden]{display:none!important}
+
+@media(max-width:940px){main{height:100dvh;border-radius:0}aside{position:fixed;right:0;top:0;height:100dvh;width:min(384px,95vw);box-shadow:-5px 0 45px #0003;z-index:2}}
+@media(max-width:500px){.bubble{max-width:60vw}header{padding:12px}.avatar{width:35px;height:35px}#chat{padding:14px 12px}}
+@media(max-width:400px){header .avatar{display:none}header{gap:5px}header strong{font-size:16px}}
+</style>
+<main>
+<section>
+<header><span class="avatar">📚</span><strong>팀플 <small>5</small></strong><select id="me" aria-label="내 프로필"><option value="김민지">김민지 (나)</option><option value="이준호">이준호 (나)</option><option value="정하은">정하은 (나)</option><option value="최도윤">최도윤 (나)</option><option value="박서연">박서연 (나)</option></select><button id="toggle" aria-expanded="false">✦ 카나나 요약</button></header>
+<div class="hint" id="hint">💡 말풍선을 <b>우클릭</b>하면 <b>카나나로 요약 및 정리</b>가 있어요. 그 메시지부터 요약해요.<button id="hintX" aria-label="안내 닫기">✕</button></div>
+<div id="chat" aria-label="팀플 대화"></div>
+<form><input placeholder="메시지 입력" aria-label="메시지 입력" required><button>전송</button></form>
+</section>
+<aside hidden aria-label="카나나 요약">
+ <div class="k-head"><span class="k-logo">✦</span><div><b>카나나</b><small>대화 요약 및 정리</small></div><button id="close" aria-label="닫기">✕</button></div>
+ <div class="k-body" id="kbody">
+  <div class="range">
+   <div class="rh">요약 범위<button id="all">전체 대화</button></div>
+   <span>시작</span><select id="from" aria-label="요약 시작 메시지"></select>
+   <span>끝</span><select id="to" aria-label="요약 끝 메시지"></select>
+  </div>
+  <div class="tabs" role="tablist"><button role="tab" data-tab="topic" aria-selected="true">주제별</button><button role="tab" data-tab="date" aria-selected="false">날짜별</button></div>
+  <div class="opts"><span id="stat"></span><label><input type="checkbox" id="fold" checked>잡담 접기</label></div>
+  <div class="legend" id="legend"></div>
+  <div id="out"></div>
+ </div>
+ <div class="k-foot"><button id="share">채팅방에 공유</button><button id="save">톡서랍에 저장</button></div>
+ <div id="pop" hidden role="dialog" aria-label="말한 사람"></div>
+</aside>
+</main>
+<div id="menu" hidden role="menu"></div>
+<div id="tip" hidden></div>
+<div id="toast" hidden role="status"></div>
+<script>
+let messages = [["김민지", "오후 9:02", "다들 저녁 먹었어?? 이제 팀플 주제 정해야 할 것 같아서ㅠ"],
+  ["김민지", "오후 9:02", "교수님이 목요일까지 주제랑 역할 분담 제출하래"],
+  ["이준호", "오후 9:03", "넵"],
+  ["정하은", "오후 9:03", "ㅇㅇ"],
+  ["최도윤", "오후 9:04", "(이모티콘)"],
+  ["박서연", "오후 9:05", "나 방금 마라탕 먹고 옴ㅋㅋㅋ 배 터질 것 같아"],
+  ["정하은", "오후 9:05", "헐 어디서? 정문 앞에 새로 생긴 데?"],
+  ["박서연", "오후 9:06", "ㅇㅇ 2단계 시켰는데 생각보다 맵더라"],
+  ["정하은", "오후 9:06", "담에 같이 가자ㅋㅋ"],
+  ["김민지", "오후 9:07", "ㅋㅋㅋ 일단 주제부터..\n과제가 '대학생 일상 속 불편함을 해결하는 서비스 제안'이야"],
+  ["김민지", "오후 9:07", "각자 생각나는 거 아무거나 던져줘!"],
+  ["박서연", "오후 9:09", "나는 학식 혼잡도 알려주는 앱?\n점심에 학생회관 가면 줄이 너무 길어서 맨날 포기함"],
+  ["이준호", "오후 9:10", "오 그거 공감"],
+  ["이준호", "오후 9:11", "나는 중고 전공책 거래 플랫폼.\n학기 끝나면 책 버리는 사람 진짜 많잖아"],
+  ["최도윤", "오후 9:12", "나는 팀플 무임승차 방지 앱ㅋㅋ\n누가 뭘 했는지 기여도가 자동으로 기록되는 거"],
+  ["정하은", "오후 9:12", "ㅋㅋㅋㅋㅋ 교수님이 좋아하실 듯"],
+  ["김민지", "오후 9:13", "ㅋㅋㅋㅋ 우리 팀은 해당 없음 맞지?"],
+  ["최도윤", "오후 9:13", "당연하죠 조장님 🙏"],
+  ["정하은", "오후 9:14", "나는 자취생 식재료 공동구매!\n양파 한 망 사면 반은 썩어서 버림ㅠ"],
+  ["김민지", "오후 9:15", "오 다 괜찮다. 정리하면"],
+  ["김민지", "오후 9:15", "1) 학식 혼잡도 알림  2) 중고 전공책 거래\n3) 팀플 기여도 기록  4) 자취생 공동구매"],
+  ["이준호", "오후 9:16", "근데 중고 책은 에타 책방이 이미 있지 않나"],
+  ["박서연", "오후 9:16", "ㅇㅇ 에타에 있음"],
+  ["이준호", "오후 9:17", "아 맞네.. 그럼 내 건 빼자ㅋㅋ 차별점이 없을 듯"],
+  ["김민지", "오후 9:17", "ㅇㅋ 2번은 제외!"],
+  ["정하은", "오후 9:18", "공동구매는 당근에 비슷한 게 있긴 한데\n우리 학교 자취생끼리 하는 건 없어서 괜찮을 것 같기도"],
+  ["최도윤", "오후 9:19", "근데 모르는 사람이랑 만나서 나누는 게 귀찮지 않을까"],
+  ["정하은", "오후 9:19", "음 그건 그렇네"],
+  ["김민지", "오후 9:20", "공동구매는 좀 더 생각해 보자"],
+  ["최도윤", "오후 9:21", "학식 혼잡도에 도서관 열람실도 넣으면 어때?\n시험기간에 자리 찾느라 3층까지 다 돌아다님"],
+  ["박서연", "오후 9:22", "오 좋다 그럼 학식+열람실"],
+  ["이준호", "오후 9:22", "헬스장도ㅋㅋ 학교 헬스장 저녁엔 기구 기다려야 됨"],
+  ["김민지", "오후 9:24", "그럼 아예 '캠퍼스 혼잡도 지도'로 가는 거 어때?\n학식, 열람실, 헬스장, 카페까지 지도에서 한눈에 보는 거"],
+  ["박서연", "오후 9:24", "헐 좋아"],
+  ["정하은", "오후 9:25", "범위가 넓어져서 발표할 거리도 많을 듯"],
+  ["최도윤", "오후 9:25", "👍👍"],
+  ["이준호", "오후 9:26", "근데 혼잡도 데이터는 어떻게 받아?\n실제로 만들진 않아도 교수님이 물어보실 것 같은데"],
+  ["박서연", "오후 9:27", "학생증 태깅 기록이랑 와이파이 접속자 수를 쓰면 되지 않을까"],
+  ["김민지", "오후 9:27", "오 그거 근거로 쓰자. 데이터 출처는 슬라이드 한 장으로 따로"],
+  ["이준호", "오후 9:28", "ㅇㅋ 납득"],
+  ["최도윤", "오후 9:29", "그럼 내 무임승차 앱은 어떡함ㅠ"],
+  ["김민지", "오후 9:30", "그건 진짜 재밌는데 주제랑 좀 달라서..\n일단 보류하고 마지막에 '확장 아이디어'로 넣을 수 있으면 넣자"],
+  ["최도윤", "오후 9:30", "ㅇㅋㅋ"],
+  ["김민지", "오후 9:31", "투표 올릴게! 내일 오전까지 해 줘"],
+  ["김민지", "오후 9:31", "[투표] 팀플 주제\n① 캠퍼스 혼잡도 지도  ② 자취생 식재료 공동구매"],
+  ["정하은", "오후 9:33", "(이모티콘)"],
+  ["박서연", "오후 9:40", "아 근데 다들 내일 1교시 있어?"],
+  ["이준호", "오후 9:40", "ㅇㅇ 회계원리.."],
+  ["최도윤", "오후 9:41", "ㅋㅋㅋ 고생"],
+  ["정하은", "오후 9:41", "나 공강🥳"],
+  ["박서연", "오후 9:42", "부럽다 진짜"],
+  ["김민지", "오전 10:12", "투표 결과 4:1로 '캠퍼스 혼잡도 지도' 확정!!"],
+  ["김민지", "오전 10:12", "공동구매는 다음 기회에ㅠ"],
+  ["정하은", "오전 10:13", "ㅇㅋㅇㅋ 괜찮아ㅋㅋ"],
+  ["박서연", "오전 10:15", "굿굿"],
+  ["이준호", "오전 10:20", "(사진)"],
+  ["이준호", "오전 10:20", "지금 학관 줄 이거임ㅋㅋㅋ 문제 제기 근거로 써도 될 듯"],
+  ["최도윤", "오전 10:21", "ㅋㅋㅋㅋㅋ 미쳤다"],
+  ["박서연", "오전 10:21", "이거 슬라이드에 넣자 진짜로"],
+  ["김민지", "오전 10:22", "ㅋㅋㅋ 저장해 둘게"],
+  ["김민지", "오후 7:30", "이제 역할 나누자! 발표 구성은 이렇게 생각했어"],
+  ["김민지", "오후 7:31", "문제 제기 → 설문 결과 → 우리 서비스 화면 → 기존 서비스 비교 → 기대 효과"],
+  ["최도윤", "오후 7:32", "기존 서비스 비교는 우리 화면보다 앞에 넣는 게 좋을 듯.\n'기존 건 이게 부족하다 → 그래서 우리는' 흐름으로"],
+  ["김민지", "오후 7:33", "오 맞네 순서 바꾸자\n문제 제기 → 설문 결과 → 기존 서비스 비교 → 우리 서비스 화면 → 기대 효과"],
+  ["정하은", "오후 7:33", "설문은 에타에 올리면 금방 모일 것 같아"],
+  ["김민지", "오후 7:35", "역할은 이렇게 어때?\n- 민지: 발표 + 전체 일정 관리\n- 준호: 설문 만들기, 결과 정리\n- 하은: 기존 서비스 조사 (네이버 지도, 학교 앱 등)\n- 서연: 앱 화면 디자인 (피그마)\n- 도윤: PPT 제작"],
+  ["이준호", "오후 7:36", "ㅇㅋ"],
+  ["박서연", "오후 7:36", "피그마 좋아!"],
+  ["최도윤", "오후 7:37", "PPT는 노란색 계열 어때? 학교 색이랑 맞춰서"],
+  ["박서연", "오후 7:38", "앱 디자인이랑 톤 맞춰야 하니까 나랑 같이 정하자"],
+  ["최도윤", "오후 7:38", "ㄱㄱ"],
+  ["정하은", "오후 7:39", "나 조사하면서 설문 문항도 같이 봐 줄게"],
+  ["이준호", "오후 7:40", "오 땡큐"],
+  ["김민지", "오후 7:41", "일정은\n- 설문 배포: 12/11(금)까지 → 응답 마감 12/13(일)\n- 기존 서비스 조사: 12/13(일)까지\n- 앱 화면 시안: 12/14(월)까지\n- 중간 회의: 12/15(화) 밤 9시 줌\n- PPT 완성: 12/16(수)\n- 발표: 12/17(목) 3교시"],
+  ["정하은", "오후 7:42", "넵넵"],
+  ["최도윤", "오후 7:42", "(이모티콘)"],
+  ["박서연", "오후 7:43", "화면은 학식이랑 열람실 두 개부터 만들어 볼게.\n헬스장이랑 카페는 시간 되면"],
+  ["김민지", "오후 7:44", "ㅇㅇ 그게 좋겠다"],
+  ["박서연", "오후 7:46", "근데 지도로만 보여 주면 폰에서 글씨가 너무 작을 것 같아.\n리스트로 하는 건 어때?"],
+  ["최도윤", "오후 7:47", "지도가 있어야 '혼잡도 지도'라는 이름이 살지 않나"],
+  ["박서연", "오후 7:48", "그럼 위에 지도, 아래에 리스트로 같이 보여 주자"],
+  ["김민지", "오후 7:48", "오 그게 제일 낫다 👍"],
+  ["이준호", "오후 7:50", "혼잡도가 낮아지면 알림 주는 기능도 넣을까?\n'학관 지금 한산해요' 이런 거"],
+  ["정하은", "오후 7:51", "좋은데 알림 너무 많이 오면 그냥 꺼 버릴 듯ㅋㅋ"],
+  ["김민지", "오후 7:52", "그건 중간 회의 때 정하자. 일단 메모!"],
+  ["정하은", "오후 8:05", "아 근데 밖에 눈 온다!!"],
+  ["박서연", "오후 8:05", "헐 진짜???"],
+  ["이준호", "오후 8:06", "(사진)"],
+  ["이준호", "오후 8:06", "기숙사 앞 지금"],
+  ["최도윤", "오후 8:06", "와 첫눈이네"],
+  ["정하은", "오후 8:07", "종강하면 다 같이 고기 먹으러 가자ㅋㅋ"],
+  ["김민지", "오후 8:07", "콜!! 발표 끝나고 바로 가자"],
+  ["박서연", "오후 8:08", "🙌"],
+  ["최도윤", "오후 8:08", "ㅇㅈ"],
+  ["이준호", "오후 8:10", "근데 다들 크리스마스에 뭐 함"],
+  ["정하은", "오후 8:11", "알바…"],
+  ["최도윤", "오후 8:11", "ㅋㅋㅋㅋ 눈물 난다"],
+  ["박서연", "오후 8:12", "(이모티콘)"]];
+const ROOM={me:'김민지',chitTags:'마라탕 · 1교시 · 첫눈 · 고기 약속 · 크리스마스',
+ days:[{idx:0,label:'2026년 12월 8일 월요일',short:'12/8'},{idx:51,label:'2026년 12월 9일 화요일',short:'12/9'}],
+ people:{'김민지':{icon:'🐰',color:'#e8a600'},'이준호':{icon:'🐻',color:'#4a83e8'},'정하은':{icon:'🐱',color:'#e2638f'},'최도윤':{icon:'🐸',color:'#2fa36b'},'박서연':{icon:'🐼',color:'#8b67d6'}}};
+
+const TOPICS=[
+{title:'주제 선정',status:'확정',sents:[
+ ['과제는 ',['대학생 일상 속 불편함을 해결하는 서비스 제안',[9]],'이고, ',['목요일까지 주제와 역할 분담을 제출',[1]],'해야 해요.'],
+ ['후보로 ',['학식 혼잡도 알림',[11]],', ',['중고 전공책 거래',[13]],', ',['팀플 기여도 기록',[14]],', ',['자취생 식재료 공동구매',[18]],'가 나왔어요.'],
+ ['중고 전공책은 ',['에브리타임 책방과 겹쳐',[21,22]],' ',['제외했고',[23,24]],', 공동구매는 ',['모르는 사람과 만나 나누기 번거롭다',[26]],'는 의견이 있었어요.'],
+ ['학식 혼잡도에 ',['도서관 열람실',[29]],'과 ',['헬스장',[31]],'을 더해 ',['‘캠퍼스 혼잡도 지도’로 넓혔고',[32]],', ',['투표 4:1로 확정',[51]],'됐어요.'],
+ ['데이터 출처는 ',['학생증 태깅 기록과 와이파이 접속자 수',[37]],'로 설명하고 ',['슬라이드 한 장에 따로 정리',[38]],'해요.'],
+ ['팀플 기여도 앱은 ',['주제와 달라 보류하고, 마지막에 확장 아이디어로 넣을지 검토',[41]],'해요.']
+],ideas:[['캠퍼스 혼잡도 지도','확정',32],['자취생 식재료 공동구매','보류',18],['팀플 기여도 기록 앱','보류',14],['중고 전공책 거래','폐기',13]]},
+{title:'발표 구성',status:'확정',sents:[
+ ['발표는 ',['문제 제기 → 설문 결과 → 기존 서비스 비교 → 우리 서비스 화면 → 기대 효과',[63]],' 순서예요.'],
+ ['처음엔 우리 화면이 비교보다 앞이었는데, ',['‘기존 서비스의 부족한 점 → 그래서 우리는’ 흐름이 낫다',[62]],'는 의견으로 ',['순서를 바꿨어요',[63]],'.'],
+ ['',['학관 점심 줄 사진',[55,56]],'은 ',['문제 제기 근거로 슬라이드에 넣기',[56,58]],'로 했어요.']
+]},
+{title:'디자인 (앱 화면 · PPT)',status:'논의 중',sents:[
+ ['앱 화면은 ',['학식과 열람실부터 만들고, 헬스장과 카페는 시간이 되면 추가',[76]],'해요.'],
+ ['',['지도만 쓰면 글씨가 작다',[78]],'는 의견과 ',['지도가 있어야 서비스 이름이 산다',[79]],'는 의견이 맞서다가 ',['위에는 지도, 아래에는 리스트',[80,81]],'로 정했어요.'],
+ ['',['혼잡도가 낮아지면 알려 주는 기능',[82]],'은 ',['알림이 많으면 꺼 버릴 것',[83]],'이라는 우려가 있어 ',['중간 회의 안건으로 남겼어요',[84]],'.'],
+ ['PPT는 ',['노란색 계열',[68]],'로 하고 ',['앱 화면과 톤을 함께 맞추기',[69]],'로 했어요.']
+],ideas:[['학식·열람실 화면 먼저','확정',76],['지도 + 리스트 함께 보기','확정',80],['혼잡도 알림 기능','논의 중',82],['PPT 노란색 톤','확정',68]]},
+{title:'역할 · 일정',status:'확정',sents:[
+ ['',['다섯 명의 역할',[65]],'을 나눴고, ',['하은이 설문 문항 검토도 함께',[71]],' 맡았어요.'],
+ ['설문은 ',['에브리타임에 올려 응답을 모으고',[64]],', ',['12/17(목) 3교시 발표',[73]],'까지 일정을 잡았어요.']
+],todos:[['김민지','발표 · 전체 일정 관리','12/17(목) 3교시'],['이준호','설문 제작 · 결과 정리','12/11 배포 · 12/13 마감'],['정하은','기존 서비스 조사 · 설문 문항 검토','12/13(일)'],['박서연','앱 화면 디자인 (피그마)','12/14(월)'],['최도윤','PPT 제작','12/16(수)'],['전원','중간 회의 (줌)','12/15(화) 오후 9:00']]}
+];
+
+const DAYS=[
+{label:'12월 8일 (월)',sents:[
+ ['',['목요일까지 주제와 역할 분담을 제출',[1]],'해야 해서 주제 아이디어를 모았어요.'],
+ ['',['학식 혼잡도',[11]],', ',['중고 전공책',[13]],', ',['팀플 기여도',[14]],', ',['자취생 공동구매',[18]],' 네 가지가 나왔고, 중고 전공책은 ',['기존 서비스와 겹쳐 제외',[21,24]],'했어요.'],
+ ['학식 혼잡도가 ',['열람실',[29]],'과 ',['헬스장',[31]],'을 거쳐 ',['‘캠퍼스 혼잡도 지도’',[32]],'로 커졌고, 데이터는 ',['학생증 태깅과 와이파이 접속자 수',[37]],'로 설명하기로 했어요.'],
+ ['팀플 기여도 앱은 ',['확장 아이디어로 보류',[41]],'하고, ',['주제 투표',[43,44]],'를 올렸어요.']
+]},
+{label:'12월 9일 (화)',sents:[
+ ['',['투표 4:1로 캠퍼스 혼잡도 지도가 확정',[51]],'됐고, ',['학관 줄 사진',[56]],'을 문제 제기 근거로 쓰기로 했어요.'],
+ ['발표 순서에서 ',['기존 서비스 비교를 우리 화면 앞으로',[62,63]],' 옮겼어요.'],
+ ['',['다섯 명의 역할',[65]],'과 ',['12/17 발표까지의 일정',[73]],'을 정했어요.'],
+ ['앱 화면은 ',['지도와 리스트를 함께',[80]],' 보여 주기로 했고, ',['알림 기능',[82]],'은 ',['중간 회의 안건',[84]],'으로 남겼어요.']
+]}
+];
+
+const CHIT=[
+ ['',['정문 앞 마라탕집',[5,6,7,8]],' 이야기와 ',['다음 날 1교시·공강',[46,47,48,49,50]],' 이야기가 있었어요.'],
+ ['',['첫눈',[85,86,87,88,89]],'이 와서 ',['종강 후 다 같이 고기 먹기로',[90,91]],' 했고, ',['크리스마스 계획',[94,95,96]],'을 나눴어요.']
+];
+
+
+const P=ROOM.people;
+const $=s=>document.querySelector(s);
+const chat=$('#chat'),panel=$('aside'),toggle=$('#toggle'),meSel=$('#me'),out=$('#out'),pop=$('#pop'),tip=$('#tip'),menu=$('#menu'),fromSel=$('#from'),toSel=$('#to'),kbody=$('#kbody');
+const me=()=>meSel?meSel.value:ROOM.me;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const bg=n=>(P[n]&&P[n].bg)||'green';
+const shared=new Set();let arts=[],range=[0,messages.length-1],tab='topic',calDone=false,ctxIdx=-1;
+
+/* ── 채팅창 ── */
+const dayOf=i=>{let d=null;for(const x of ROOM.days)if(i>=x.idx)d=x;return d};
+const dayShort=i=>{const d=dayOf(i);return d?d.short+' ':''};
+function render(){
+ chat.replaceChildren();arts=[];
+ messages.forEach(([name,time,body],i)=>{
+  const d=ROOM.days.find(x=>x.idx===i);
+  if(d){const el=document.createElement('div');el.className='day';el.textContent=d.label;chat.append(el)}
+  const row=document.createElement('article');
+  row.dataset.i=i;row.setAttribute('aria-label',name);
+  const mine=name===me();
+  if(mine)row.className='mine';
+  else row.innerHTML='<div class="avatar '+(bg(name)==='green'?'green':'')+'">'+P[name].icon+'</div>';
+  const c=document.createElement('div');
+  c.innerHTML=(mine?'':'<div class="name">'+esc(name)+'</div>')+'<div class="line"><div class="bubble"></div><time></time></div>';
+  c.querySelector('.bubble').textContent=body;
+  c.querySelector('time').textContent=time;
+  row.append(c);chat.append(row);arts.push(row);
+ });
+ mark();
+}
+function mark(){
+ chat.querySelectorAll('.rmark').forEach(e=>e.remove());
+ const open=!panel.hidden;
+ arts.forEach((a,i)=>a.classList.toggle('out',open&&!shared.has(i)&&(i<range[0]||i>range[1])));
+ if(!open)return;
+ const s=document.createElement('div');s.className='rmark';s.textContent='✦ 여기서부터 요약';arts[range[0]].before(s);
+ const e=document.createElement('div');e.className='rmark';e.textContent='✦ 여기까지 요약';arts[range[1]].after(e);
+}
+
+/* ── 우클릭 메뉴 ── */
+const MENU=[['↩','답장'],['♡','공감하기'],['⧉','복사','copy'],['↗','전달'],['✉','나에게 보내기'],['📢','공지로 등록'],'-',['','카나나로 요약 및 정리','kanana'],'-',['🗑','삭제']];
+menu.innerHTML=MENU.map(m=>m==='-'?'<hr>':m[2]==='kanana'
+ ?'<button role="menuitem" class="kanana" data-act="kanana"><span class="k-ico">✦</span><span>카나나로 요약 및 정리<small>이 메시지부터 마지막까지</small></span><em>NEW</em></button>'
+ :'<button role="menuitem" data-act="'+(m[2]||'')+'"><span class="m-ico">'+m[0]+'</span>'+m[1]+'</button>').join('');
+function closeMenu(){menu.hidden=true;chat.querySelector('.ctx')?.classList.remove('ctx')}
+chat.addEventListener('contextmenu',e=>{
+ const a=e.target.closest('article');if(!a)return;
+ e.preventDefault();closeMenu();
+ ctxIdx=+a.dataset.i;a.classList.add('ctx');
+ menu.hidden=false;
+ const w=menu.offsetWidth,h=menu.offsetHeight;
+ menu.style.left=Math.min(e.clientX,innerWidth-w-6)+'px';
+ menu.style.top=Math.min(e.clientY,innerHeight-h-6)+'px';
+ menu.querySelector('.kanana').focus();
+});
+menu.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const act=b.dataset.act,i=ctxIdx;closeMenu();
+ if(act==='kanana')openSum(i,messages.length-1);
+ else if(act==='copy'){navigator.clipboard?.writeText(messages[i][2]).catch(()=>{});toast('메시지를 복사했어요')}
+ else toast('시안에서는 카나나 메뉴만 동작해요');
+});
+
+/* ── 카나나 패널 ── */
+function show(open){
+ panel.hidden=!open;toggle.setAttribute('aria-expanded',open);
+ if(!open){pop.hidden=true;tip.hidden=true}
+ mark();
+}
+function openSum(a,b){range=[a,b];fillRange();draw();show(true);kbody.scrollTop=0}
+const label=i=>{const [n,t,b]=messages[i];return dayShort(i)+t+' · '+n+' · '+b.replace(/\s+/g,' ').slice(0,14)};
+function fillRange(){
+ const opts=messages.map((m,i)=>'<option value="'+i+'">'+esc(label(i))+'</option>').join('');
+ fromSel.innerHTML=opts;toSel.innerHTML=opts;
+ fromSel.value=range[0];toSel.value=range[1];
+}
+const isReact=b=>b!=='(사진)'&&[...b].length<=6;
+const inR=i=>i>=range[0]&&i<=range[1];
+const segs=s=>s.filter(p=>typeof p!=='string');
+const ok=s=>segs(s).some(p=>p[1].some(inR));
+const idsOf=ss=>[...new Set(ss.flatMap(s=>segs(s).flatMap(p=>p[1])))].filter(inR).sort((a,b)=>a-b);
+const who=list=>[...new Set(list.map(i=>messages[i][0]))];
+function seg([t,list]){
+ const w=who(list),m=w.length>1;
+ return '<span class="seg'+(m?' multi':'')+'" role="button" tabindex="0" data-ids="'+list+'" style="--c:'+(m?'#8a96a3':P[w[0]].color)+'">'+esc(t)+'</span>';
+}
+const para=ss=>'<p class="sum">'+ss.map(s=>s.map(p=>typeof p==='string'?esc(p):seg(p)).join('')).join(' ')+'</p>';
+const plain=ss=>ss.map(s=>s.map(p=>typeof p==='string'?p:p[0]).join('')).join(' ');
+const BADGE={'확정':'ok','논의 중':'wip','보류':'hold','폐기':'drop'};
+const badge=s=>'<span class="badge '+BADGE[s]+'">'+s+'</span>';
+const card=(title,st,ss,extra='')=>'<div class="card"><div class="card-h"><h3>'+esc(title)+'</h3>'+(st?badge(st):'')+'<button class="goto" data-ids="'+idsOf(ss)+'">원본 대화 보러가기 ›</button></div>'+para(ss)+extra+'</div>';
+const ideas=list=>'<ul class="ideas"><p>아이디어 상태</p>'+list.map(([t,s,i])=>{const n=messages[i][0];
+ return '<li><button class="idea" data-ids="'+i+'" title="제안한 메시지로 이동">'+badge(s)+'<span class="t'+(s==='폐기'?' x':'')+'">'+esc(t)+'</span><span class="by"><span class="mini '+bg(n)+'">'+P[n].icon+'</span>'+esc(n)+' 제안 · '+dayShort(i)+messages[i][1]+'</span></button></li>'}).join('')+'</ul>';
+const todos=list=>'<div class="todos">'+list.map(([n,t,d])=>'<div class="todo"><b>'+(P[n]?P[n].icon+' ':'👥 ')+esc(n)+'</b><span>'+esc(t)+'</span><small>'+esc(d)+'</small></div>').join('')+'</div><button class="cal" '+(calDone?'disabled':'')+'>'+(calDone?'✓ 톡캘린더에 등록했어요':'📅 할 일 '+list.length+'개를 톡캘린더에 등록')+'</button>';
+function groups(){
+ return tab==='topic'
+  ?TOPICS.map(t=>({t,title:t.title,st:t.status,ss:t.sents.filter(ok)})).filter(g=>g.ss.length)
+  :DAYS.map(d=>({title:d.label,st:'',ss:d.sents.filter(ok)})).filter(g=>g.ss.length);
+}
+function draw(){
+ pop.hidden=true;
+ let h=groups().map(g=>card(g.title,g.st,g.ss,g.t?(g.t.ideas?ideas(g.t.ideas):'')+(g.t.todos?todos(g.t.todos):''):'')).join('');
+ if(!h)h='<p class="empty">이 범위에는 정리할 업무 대화가 없어요.<br>위에서 범위를 넓혀 보세요.</p>';
+ const cs=CHIT.filter(ok);
+ if(cs.length)h+='<details class="chit"'+($('#fold').checked?'':' open')+'><summary>💬 잡담 '+cs.length+'건 접어 둠 · '+esc(ROOM.chitTags)+'</summary>'+para(cs)+'<button class="goto" data-ids="'+idsOf(cs)+'">원본 대화 보러가기 ›</button></details>';
+ out.innerHTML=h;
+ let n=0,r=0;for(let i=range[0];i<=range[1];i++){n++;if(isReact(messages[i][2]))r++}
+ $('#stat').textContent='메시지 '+n+'개'+(r?' · 단답·이모티콘 '+r+'개 제외':'');
+ const ppl=[...new Set(messages.slice(range[0],range[1]+1).map(m=>m[0]))].filter(x=>P[x]);
+ $('#legend').innerHTML='<p>밑줄이 끊기면 말한 사람이 바뀌어요 · 밑줄을 누르면 누가 말했는지 보여요</p>'+ppl.map(x=>'<span class="lg" style="--c:'+P[x].color+'">'+P[x].icon+' '+esc(x)+'</span>').join('')+'<span class="lg multi" style="--c:#8a96a3">여러 명</span>';
+}
+
+/* 밑줄 → 말한 사람 */
+function openPop(el){
+ panel.querySelectorAll('.seg.on').forEach(x=>x.classList.remove('on'));el.classList.add('on');
+ const list=el.dataset.ids.split(',').map(Number),w=who(list);
+ pop.innerHTML='<div class="pop-h">'+(w.length>1?'말한 사람 '+w.length+'명':'말한 사람')+'<button class="pop-x" aria-label="닫기">✕</button></div>'
+  +list.slice(0,4).map(i=>{const [n,t,b]=messages[i];
+   return '<div class="pop-row"><span class="avatar sm '+(bg(n)==='green'?'green':'')+'">'+P[n].icon+'</span><div><div class="pop-n"><b>'+esc(n)+'</b><small>'+dayShort(i)+t+'</small></div><div class="pop-q">“'+esc(b.length>70?b.slice(0,70)+'…':b)+'”</div></div><button class="pop-go" data-ids="'+i+'">원문 ›</button></div>'}).join('')
+  +(list.length>4?'<small class="more">외 메시지 '+(list.length-4)+'개</small>':'');
+ pop.hidden=false;tip.hidden=true;
+ const ar=panel.getBoundingClientRect(),r=el.getBoundingClientRect(),h=pop.offsetHeight;
+ let top=r.bottom-ar.top+8;if(top+h>ar.height-60)top=r.top-ar.top-h-8;
+ pop.style.top=Math.max(8,top)+'px';
+ pop.querySelector('.pop-go').focus({preventScroll:true});
+}
+function jump(list){
+ list=list.filter(i=>arts[i]);if(!list.length)return;
+ chat.querySelectorAll('.hit').forEach(a=>a.classList.remove('hit'));
+ void chat.offsetWidth;
+ list.forEach(i=>arts[i].classList.add('hit'));
+ arts[list[0]].scrollIntoView({block:'center',behavior:'smooth'});
+ if(innerWidth<=940)show(false);
+}
+const ids=el=>el.dataset.ids?el.dataset.ids.split(',').filter(Boolean).map(Number):[];
+panel.addEventListener('click',e=>{
+ const t=e.target;
+ const s=t.closest('.seg');if(s){openPop(s);return}
+ const j=t.closest('.goto,.idea,.pop-go');if(j){jump(ids(j));return}
+ if(t.closest('.pop-x')){pop.hidden=true;panel.querySelector('.seg.on')?.classList.remove('on');return}
+ const tb=t.closest('[data-tab]');
+ if(tb){tab=tb.dataset.tab;panel.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b===tb));draw();return}
+ const c=t.closest('.cal');
+ if(c){calDone=true;const n=c.parentElement.querySelectorAll('.todo').length;draw();toast('톡캘린더에 일정 '+n+'개를 등록했어요');return}
+ if(!t.closest('#pop'))pop.hidden=true;
+});
+panel.addEventListener('keydown',e=>{const s=e.target.closest('.seg');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(s)}});
+panel.addEventListener('mousemove',e=>{
+ const s=e.target.closest('.seg');
+ if(!s||!pop.hidden){tip.hidden=true;return}
+ const list=ids(s),w=who(list);
+ tip.textContent=w.length>1?w.map(n=>P[n].icon+' '+n).join(' · '):P[w[0]].icon+' '+w[0]+' · '+dayShort(list[0])+messages[list[0]][1];
+ tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.hidden=false;
+});
+panel.addEventListener('mouseleave',()=>tip.hidden=true);
+kbody.addEventListener('scroll',()=>{pop.hidden=true;tip.hidden=true});
+fromSel.onchange=()=>{range[0]=+fromSel.value;if(range[0]>range[1])range[1]=range[0];toSel.value=range[1];draw();mark()};
+toSel.onchange=()=>{range[1]=+toSel.value;if(range[1]<range[0])range[0]=range[1];fromSel.value=range[0];draw();mark()};
+$('#all').onclick=()=>{range=[0,messages.length-1];fromSel.value=0;toSel.value=range[1];draw();mark()};
+$('#fold').onchange=draw;
+
+/* 공유 · 저장 */
+const now=()=>new Date().toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+$('#share').onclick=()=>{
+ let txt='✦ 카나나 요약 · '+(tab==='topic'?'주제별':'날짜별')+'\n'+dayShort(range[0])+messages[range[0]][1]+' ~ '+dayShort(range[1])+messages[range[1]][1]+'\n';
+ groups().forEach(g=>txt+='\n■ '+g.title+(g.st?' ['+g.st+']':'')+'\n'+plain(g.ss)+'\n');
+ messages.push([me(),now(),txt.trim()]);shared.add(messages.length-1);render();fillRange();
+ chat.scrollTop=chat.scrollHeight;toast('요약을 채팅방에 공유했어요');
+};
+$('#save').onclick=()=>toast('톡서랍 › 메모에 요약을 저장했어요');
+
+/* 기타 */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2200)}
+toggle.onclick=()=>panel.hidden?openSum(0,messages.length-1):show(false);
+$('#close').onclick=()=>show(false);
+$('#hintX').onclick=()=>$('#hint').hidden=true;
+document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('#menu'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!menu.hidden)closeMenu();else if(!pop.hidden)pop.hidden=true;else show(false)});
+addEventListener('resize',closeMenu);chat.addEventListener('scroll',closeMenu);
+if(meSel)meSel.onchange=render;
+document.querySelector('form').onsubmit=e=>{
+ e.preventDefault();
+ const input=e.target.querySelector('input');
+ if(!input.value.trim())return;
+ messages.push([me(),now(),input.value]);input.value='';
+ render();fillRange();chat.scrollTop=chat.scrollHeight;
+};
+render();fillRange();
+</script>
+</html>
